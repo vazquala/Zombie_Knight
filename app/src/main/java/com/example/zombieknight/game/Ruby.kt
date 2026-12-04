@@ -14,6 +14,23 @@ class Ruby (
     var alive = true
 
 
+    init {
+        showTexture(frames[0])
+    }
+
+    fun update() {
+        animate(frames, 0.25f)
+        move()
+        checkCollisions()
+    }
+
+    fun move() {
+        velocity += VERTICAL_ACCELERATION
+        pos += velocity + 0.5f * VERTICAL_ACCELERATION
+        if (pos.x < 0) pos.x = WINDOW_WIDTH
+        else if (pos.x > WINDOW_WIDTH) pos.x = 0f
+        setBottomLeft(pos)
+    }
 
     fun checkCollisions() {
         for (t in platforms) {

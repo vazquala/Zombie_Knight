@@ -9,9 +9,9 @@ class Zombie(
 
     private val kind = listOf("boy", "girl").random()
 
-    private val walkFrames = loadFrame("zombie/$kind/walk", "Walk", 10)
+    private val walkFrames = loadFrames("zombie/$kind/walk", "Walk", 10)
 
-    private val dieFrames = loadFrame("zombie/$kind/dead", "Dead", 10)
+    private val dieFrames = loadFrames("zombie/$kind/dead", "Dead", 10)
 
     private val riseFrames = dieFrames.reversed()
 
@@ -120,9 +120,6 @@ class Zombie(
         animateDeath = true
         currentSprite = 0f
     }
-
-
-
 
     companion object {
         val VERTICAL_ACCELERATION = Vec2(0f, 3f)
