@@ -1,33 +1,34 @@
 package com.example.zombieknight.game
+import com.example.zombieknight.game.Type.*
 
 class World(val input: Input) {
 
-    val tileMap = Array(ROWS) {
-        Array(COLS){ Type.EMPTY }
-    }
+    // 23 rows of 40 columns, 32 pixels each. Every cell starts EMPTY; makeMap fills in the few that are not.
+    val tileMap = Array(ROWS) { Array(COLS) { EMPTY } }
 
+    // The world: one list per kind of thing.
     val tiles = mutableListOf<Tile>()
     val platforms = mutableListOf<Tile>()
     val portals = mutableListOf<Portal>()
+    val zombies = mutableListOf<Zombie>()
     val bullets = mutableListOf<Bullet>()
     val rubies = mutableListOf<Ruby>()
-    val zombies = mutableListOf<Zombie>()
-    lateinit var rubyMaker : RubyMaker
-    lateinit var player : Player
-    // val game: Game
+    lateinit var rubyMaker: RubyMaker
+    lateinit var player: Player
+    val game: Game
 
     private val background = Assets.image("background.png")
-
     private val screen = Rect(Vec2(0f, 0f), Vec2(Entity.WINDOW_WIDTH, Entity.WINDOW_HEIGHT))
 
     init {
         makeMap()
         buildLevel()
-        // game = Game(this, player)
-        // game.pauseGame("Zombie Knight", "tap or press Enter to Begin", null)
+        game = Game(this, player)
+        game.pauseGame("Zombie Knight", "Tap or press Enter to Begin", null)
     }
 
     private fun makeMap() {
+        // The platforms: one row each, from one column to another.
         putPlatform(3, 0, 14)
         putPlatform(3, 25, 39)
         putPlatform(8, 11, 28)
@@ -36,47 +37,48 @@ class World(val input: Input) {
         putPlatform(15, 0, 15)
         putPlatform(15, 24, 39)
         putPlatform(18, 18, 21)
-        fillRow(21, Type.GROUND)
-        fillRow(22, Type.DIRT)
-        tileMap[3][19] = Type.RUBY_MAKER
-        tileMap[17][20] = Type.PLAYER
-        tileMap[2][0] = Type.GREEN_PORTAL
-        tileMap[2][38] = Type.PURPLE_PORTAL
-        tileMap[20][0] = Type.PURPLE_PORTAL
-        tileMap[20][38] = Type.GREEN_PORTAL
+        // The ground: GROUND all the way across, dirt under it.
+        fillRow(21, GROUND)
+        fillRow(22, DIRT)
+        // One of each: the ruby maker, the player, and a portal in each corner.
+        tileMap[3][19] = RUBY_MAKER
+        tileMap[17][20] = PLAYER
+        tileMap[2][0] = GREEN_PORTAL
+        tileMap[2][38] = PURPLE_PORTAL
+        tileMap[20][0] = PURPLE_PORTAL
+        tileMap[20][38] = GREEN_PORTAL
+    }
+
+    private fun putPlatform(row: Int, first: Int, last: Int) {
+        for (j in first..last) tileMap[row][j] = CENTER_PLATFORM
+        if (first > 0) tileMap[row][first] = LEFT_PLATFORM
+        if (last < COLS - 1) tileMap[row][last] = RIGHT_PLATFORM
+    }
+
+    private fun fillRow(row: Int, type: Type) {
+        for (j in 0 until COLS) tileMap[row][j] = type
     }
 
     private fun buildLevel() {
-        for (row in tileMap.indices) {
-            for (col in tileMap[row].indices) {
-                val pos = Vec2(col * Tile.SIZE.x, row * Tile.SIZE.y)
-                when (val type = tileMap[row][col]) {
-                    Type.EMPTY -> {}
-                    Type.DIRT, Type.GROUND, Type.LEFT_PLATFORM, Type.CENTER_PLATFORM, Type.RIGHT_PLATFORM ->
-                        addTile(pos, type)
-                    Type.RUBY_MAKER -> rubyMaker = RubyMaker
-                    Type.GREEN_PORTAL -> addPortal(pos, "green")
-                    Type.PURPLE_PORTAL -> addPortal(pos, "purple")
-                    Type.PLAYER -> player = Player(pos + Vec2(-32f, 32f), platforms, portals, input)
+        for (i in tileMap.indices) {
+            for (j in tileMap[i].indices) {
+                val pos = Vec2(j * Tile.SIZE.x, i * Tile.SIZE.y)   // column j across, row i down
+                when (val type = tileMap[i][j]) {
+                    EMPTY -> {}
+                    DIRT, GROUND, LEFT_PLATFORM, CENTER_PLATFORM, RIGHT_PLATFORM -> addTile(pos, type)
+                    RUBY_MAKER -> rubyMaker = RubyMaker
+                    GREEN_PORTAL -> addPortal(pos, "green")
+                    PURPLE_PORTAL -> addPortal(pos, "purple")
+                    PLAYER -> player = Player(pos + Vec2(-32f, 32f), platforms, portals, input)
                 }
             }
         }
     }
 
-    private fun putPlatform(row: Int, first: Int, last: Int) {
-        for(col in first..last) tileMap[row][col] = Type.CENTER_PLATFORM
-        if (first > 0) tileMap[row][first] = Type.LEFT_PLATFORM
-        if (last < COLS - 1) tileMap[row][first] = Type.RIGHT_PLATFORM
-    }
-
-    private fun fillRow(row: Int, type: Type) {
-        for(col in 0..<COLS) tileMap[row][col] = type
-    }
-
     private fun addTile(pos: Vec2, type: Type) {
-        val tile = Tile(pos, type)
-        tiles.add(tile)
-        if(tile.isPlatform) platforms.add(tile)
+        val t = Tile(pos, type)
+        tiles.add(t)
+        if (t.isPlatform) platforms.add(t)
     }
 
     private fun addPortal(pos: Vec2, color: String) {
@@ -91,7 +93,7 @@ class World(val input: Input) {
         rubies.add(Ruby(platforms, portals))
     }
 
-    fun spawnBullet(b: Bullet) {
+    private fun spawnBullet(b: Bullet) {
         bullets.add(b)
     }
 
@@ -99,25 +101,6 @@ class World(val input: Input) {
         zombies.clear()
         bullets.clear()
         rubies.clear()
-    }
-
-    fun draw(surface: Surface) {
-        drawLevel(surface)
-        drawActors(surface)
-    }
-
-    fun drawLevel(surface: Surface) {
-        surface.drawImage(background, screen, false)
-        for (t in tiles) t.draw(surface)
-    }
-
-    fun drawActors (surface: Surface) {
-        rubyMaker.draw(surface)
-        for (p in portals) p.draw(surface)
-        player.draw(surface)
-        for (b in bullets) b.draw(surface)
-        for (z in zombies) z.draw(surface)
-        for (r in rubies) r.draw(surface)
     }
 
     fun step() {
@@ -130,17 +113,37 @@ class World(val input: Input) {
         if (input.justPressed(Action.FIRE)) spawnBullet(player.fire())
 
         rubyMaker.update()
-        for(p in portals) p.update()
+        for (p in portals) p.update()
         player.update()
-        for(b in bullets) b.update()
-        for(z in zombies) z.update()
-        for(r in rubies) r.update()
+        for (b in bullets) b.update()
+        for (z in zombies) z.update()
+        for (r in rubies) r.update()
         game.update()
 
+        // Drop anything whose `alive` went false this tick.
         bullets.removeAll { !it.alive }
         zombies.removeAll { !it.alive }
         rubies.removeAll { !it.alive }
         input.endTick()
+    }
+
+    fun draw(surface: Surface) {
+        drawLevel(surface)
+        drawActors(surface)
+    }
+
+    fun drawLevel(surface: Surface) {
+        surface.drawImage(background, screen, false)
+        for (t in tiles) t.draw(surface)
+    }
+
+    fun drawActors(surface: Surface) {
+        rubyMaker.draw(surface)
+        for (p in portals) p.draw(surface)
+        player.draw(surface)
+        for (b in bullets) b.draw(surface)
+        for (z in zombies) z.draw(surface)
+        for (r in rubies) r.draw(surface)
     }
 
     companion object {
